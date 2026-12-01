@@ -36,6 +36,16 @@ An Android emulator pass (2026-11-08, `docs/SECURITY_AND_EDGE_CASES.md` section 
 
 ## 3. Android (Google Play)
 
+**State (2026-12-02): published.** Package `dev.pokercredits.poker_credits`, <https://play.google.com/store/apps/details?id=dev.pokercredits.poker_credits>. Release **1.6.0 (version code 13)** went to Production on 2026-12-01 at full rollout; the listing is live and rated 18+ ("Simulated Gambling").
+- **Markets.** Google blocks simulated-gambling apps in Algeria, Iran, South Korea, Libya, Qatar, Syria and Yemen, and said so by email after publishing. Production now has **170 countries**: those seven are out, **Rest of World** is out (Syria has no row of its own and sits under it), and **Türkiye is out on purpose** (same reason as the Microsoft Store rejection 11.10.3, `docs/MICROSOFT_STORE.md` section 10). The fix went to review on 2026-12-01 and was not yet decided when this was written. Never tick these markets again in a later release; check Production > Countries/regions before each rollout.
+- **South Korea** can return only with a GRAC rating, which is separate from the IARC one (the IARC notice ID is in the owner's inbox). Not pursued.
+- **Closed testing - Alpha** is not synced with Production: it dropped Rest of World but still includes Türkiye. Remove Türkiye there too if the track is used again.
+- **Publishing overview:** country changes appear as "Submit N changes for review" (quick checks take about 14 minutes, a full review up to 7 days); an app that is already live keeps serving until the review ends.
+- **Signing.** Play re-signs the delivered app, so the Play build and the debug-signed APK on GitHub cannot update each other; say so in the notes (README Download has it).
+- The list below is the original how-to. The owner completed the Console forms in 2026-12 and the listing passed review, but each box was not re-checked here, so none is ticked on their behalf.
+
+**Before each Play update:** version bumped in `app/pubspec.yaml` (the build number after `+` must be above 13, the highest uploaded); build the AAB with `REQUIRE_RELEASE_SIGNING=1`; upload it to Production; confirm Production > Countries/regions still excludes the markets above; re-check the Data safety form and the privacy policy against what the release changed; add the Play link to the GitHub release notes.
+
 - [ ] **owner:** Create the upload key once and keep a backup in two places (a password manager and an offline copy). Do not commit it.
   `keytool -genkeypair -v -keystore upload-keystore.jks -keyalg RSA -keysize 4096 -validity 10000 -alias upload`
 - [ ] **owner:** Create `app/android/key.properties` (already git-ignored) with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.

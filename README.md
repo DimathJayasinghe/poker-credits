@@ -14,11 +14,12 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9P9FSHQD11V3?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="44"></a>
+  <a href="https://apps.microsoft.com/detail/9P9FSHQD11V3?mode=direct"><img align="middle" src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="44"></a>
+  <a href="https://play.google.com/store/apps/details?id=dev.pokercredits.poker_credits"><img align="middle" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="66"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/DimathJayasinghe/poker-credits/releases/latest">See the latest releases</a> for the other builds (unsigned). Details in <a href="#download">Download</a>.
+  <a href="https://github.com/DimathJayasinghe/poker-credits/releases/latest">See the latest releases</a> for the other builds (Linux, and Windows and Android outside the stores). Details in <a href="#download">Download</a>.
 </p>
 
 ## What it is
@@ -38,6 +39,8 @@ No cards and no friends at hand? **Play alone** seats you against 1 to 9 compute
 
 **Windows:** get it from the [Microsoft Store](https://apps.microsoft.com/detail/9P9FSHQD11V3). It installs and updates itself.
 
+**Android:** get it from [Google Play](https://play.google.com/store/apps/details?id=dev.pokercredits.poker_credits). It updates itself.
+
 For every platform, get the latest build from the [Releases page](https://github.com/DimathJayasinghe/poker-credits/releases/latest).
 
 | Platform | File |
@@ -46,7 +49,9 @@ For every platform, get the latest build from the [Releases page](https://github
 | Android | `poker-credits-android-arm64.apk` for most phones, or `poker-credits-android.apk` for any device (allow installs from unknown sources) |
 | Linux | `poker-credits-linux-x64.tar.gz`. Unpack, then run `./install.sh` inside the folder to add it to your application menu with its icon |
 
-The Store build is listed in some regions only (see [`docs/MICROSOFT_STORE.md`](docs/MICROSOFT_STORE.md) section 10); anywhere it is not offered, use the files above.
+Neither store offers the app everywhere, because some markets do not allow simulated-gambling apps. For the Microsoft Store see [`docs/MICROSOFT_STORE.md`](docs/MICROSOFT_STORE.md) section 10; for Google Play see [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md) section 3. Anywhere a store does not offer it, use the files above.
+
+The Google Play build and the APK from GitHub are signed with different keys, so Android will not install one over the other. To switch, uninstall first (that removes your settings and any saved game).
 
 Each release lists `SHA256SUMS` so you can verify the files.
 
@@ -102,6 +107,7 @@ Machine setup and helper scripts: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md). To r
 | [UI design](docs/UI_DESIGN.md) | The visual system |
 | [Privacy policy](PRIVACY.md) | What the app keeps and what other players see |
 | [Microsoft Store](docs/MICROSOFT_STORE.md) | Packaging and the Store submission |
+| [Release checklist](docs/RELEASE_CHECKLIST.md) | Store builds, and the Google Play state and rules |
 
 ## Privacy
 
