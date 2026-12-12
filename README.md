@@ -94,6 +94,13 @@ fvm flutter run -d linux        # or windows, android, ios
 
 Machine setup and helper scripts: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md). To run the standalone server: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
+## AI-assisted development
+
+I develop Poker Credits with AI coding agents. The rules they follow are in `AGENTS.md` and
+`docs/AGENT_CODING_GUIDE.md`, and the choice of model per task is in `docs/MODEL_STRATEGY.md`. The
+game rules live in a deterministic Rust engine whose invariants (chips are conserved, replaying the
+accepted commands reproduces the state) are checked by property tests.
+
 ## Documentation
 
 | | |
