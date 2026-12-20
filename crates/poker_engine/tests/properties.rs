@@ -43,6 +43,10 @@ enum Step {
     Remove,
     Leave,
     Move(u8),
+    /// A new player sits down with this buy-in (a late arrival).
+    Add(u64),
+    /// The host changes the blinds: small blind, extra for the big blind.
+    Configure(u64, u64),
 }
 
 fn step_strategy() -> impl Strategy<Value = (Step, u8)> {
@@ -65,6 +69,8 @@ fn step_strategy() -> impl Strategy<Value = (Step, u8)> {
         1 => Just(Step::Remove),
         2 => Just(Step::Leave),
         2 => (0_u8..10).prop_map(Step::Move),
+        1 => (1_u64..2_000).prop_map(Step::Add),
+        1 => (1_u64..=50, 0_u64..=50).prop_map(|(small, extra)| Step::Configure(small, extra)),
     ];
     // The second value picks who the command is sent as (mostly the active player).
     (step, any::<u8>())
@@ -157,6 +163,19 @@ fn command_for(state: &GameState, step: &Step, who: u8, players: usize) -> Comma
             player_id: player,
             seat: seat(*target),
         },
+        Step::Add(buy_in) => Command::AddPlayer {
+            // A fresh id, so it is a real late arrival and never a duplicate of a seated player.
+            player_id: pid(100 + usize::from(who)),
+            seat: seat(
+                (0..10)
+                    .find(|i| table.seat(seat(*i)).is_none())
+                    .unwrap_or(who % 10),
+            ),
+            chips: chips(*buy_in),
+        },
+        Step::Configure(small, extra) => Command::Configure {
+            blinds: cash(*small, *small + *extra, 0),
+        },
     }
 }
 
@@ -241,7 +260,12 @@ proptest! {
 
         for (index, (step, who)) in steps.iter().enumerate() {
             let command = command_for(&state, step, *who, players);
-            let rebuy = if let Command::Rebuy { amount, .. } = &command { amount.get() } else { 0 };
+            let rebuy = match &command {
+                Command::Rebuy { amount, .. } => amount.get(),
+                // A late arrival brings chips to the table the same way a top-up does.
+                Command::AddPlayer { chips, .. } => chips.get(),
+                _ => 0,
+            };
             // Removing a player cashes out their stack, so the table total legitimately drops.
             let cash_out = match &command {
                 Command::RemovePlayer { player_id } => {
