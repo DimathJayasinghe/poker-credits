@@ -17,8 +17,10 @@ on:
   pull_request:
     paths: ['.github/workflows/desktop-builds.yml', 'packaging/windows/**', 'tool/msix_stage.py']
 
+# github.workflow is the caller's name inside a reusable workflow, so a run started by release.yml and
+# a run of this file on the same ref are separate groups and never cancel each other.
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
