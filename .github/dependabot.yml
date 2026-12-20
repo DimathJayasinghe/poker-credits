@@ -6,6 +6,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request for all the actions, so upload-artifact and download-artifact (which must be on
+    # compatible versions for the release workflow to hand files from one job to another) and the rest
+    # always move together and are tested together.
+    groups:
+      github-actions:
+        patterns: ['*']
   # The Rust crates too: a RustSec advisory or a yanked version fails the cargo deny job on every
   # pull request, so it is better found by a weekly pull request than by a red build.
   - package-ecosystem: cargo
