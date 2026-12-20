@@ -136,9 +136,9 @@ void main() {
     }
   }
 
-  // Accessibility: anything that can be pressed is at least 44 x 44 (the platform minimum), on
+  // Accessibility: anything that can be pressed is at least 48 x 48 (Android's accessibility guideline), on
   // every screen outside a game, at the normal text size.
-  testWidgets('every pressable cell on the non-game screens is at least 44 px tall and wide', (tester) async {
+  testWidgets('every pressable cell on the non-game screens is at least 48 px tall and wide', (tester) async {
     const size = Size(390, 844);
     final small = <String>[];
     var audited = 0;
@@ -146,7 +146,7 @@ void main() {
       for (final element in tester.elementList(find.byType(BrutalPressable))) {
         audited++;
         final box = element.size!;
-        if (box.height < 44 || box.width < 44) small.add('$screen: ${box.width.round()}x${box.height.round()} ${element.widget.runtimeType}');
+        if (box.height < 48 || box.width < 48) small.add('$screen: ${box.width.round()}x${box.height.round()} ${element.widget.runtimeType}');
       }
     }
 
