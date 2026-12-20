@@ -1,0 +1,410 @@
+name: Release
+
+# Publishes a new version when a commit that raised the version reaches main and CI passed on it.
+#
+#   Google Play   uploaded straight to Production by this workflow (owner decision 2026-12-19).
+#   GitHub        a release with the Android APKs signed with the upload key, the Windows and
+#                 Linux packages and SHA256SUMS.
+#   Microsoft     NOT uploaded: a Partner Center account of this kind cannot link a Microsoft Entra
+#                 application (ADR-022), so this workflow builds poker-credits-msix and the job
+#                 summary says what to upload by hand.
+#
+# What starts a release: the version in app/pubspec.yaml has no tag yet (tag = "v" + the version
+# before the "+"). Every other push to main finds its tag and stops in the first job. The tag is made
+# last, by publishing the GitHub release, so a run that fails earlier can simply be run again.
+# To rehearse everything except publishing: Actions > Release > Run workflow with "publish" off.
+#
+# Setup, once (docs/RELEASE_CHECKLIST.md section 3b): the environment "store-release" holds the secrets
+# ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_STORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS,
+# ANDROID_UPLOAD_KEY_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON. Add yourself as a required reviewer of that
+# environment if you want a click before each release; without one it publishes by itself.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # A pull request that changes the release machinery rehearses the builds with NO secret: Android is
+  # built with the public debug key and nothing is uploaded, so code that has not been reviewed can
+  # never reach the upload key or the Play credentials (those exist only in the store-release
+  # environment, which is limited to main). Raising a version in an ordinary pull request does not run this.
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'app/android/**', 'packaging/android/**']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Upload to Google Play and create the GitHub release (off: build everything, publish nothing)'
+        type: boolean
+        default: false
+
+# One release at a time; a second run waits for the first instead of cancelling it half way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Is there a new version?
+    # Only after a green CI run of a push to this repository's main, or by hand.
+    if: >-
+      github.repository == 'DimathJayasinghe/poker-credits' && (
+        github.event_name == 'workflow_dispatch' || (
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
+        ) || (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        )
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      build_it: ${{ steps.plan.outputs.build_it }}
+      publish_it: ${{ steps.plan.outputs.publish_it }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Read the version and decide
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          RUN_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$PUBLISH_INPUT" = "true" ] && [ "$RUN_REF" != "refs/heads/main" ]; then
+            echo "::error::Publishing can only be started from main (this run is on $RUN_REF)."
+            exit 1
+          fi
+          full="$(sed -n 's/^version:[[:space:]]*//p' app/pubspec.yaml | head -n1)"
+          version="${full%%+*}"
+          build="${full##*+}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::app/pubspec.yaml has no x.y.z+n version (got '$full')"; exit 1; }
+          [[ "$build" =~ ^[0-9]+$ && "$full" == *+* ]] || { echo "::error::app/pubspec.yaml has no build number after the + (got '$full')"; exit 1; }
+          cargo_version="$(sed -n '/^\[workspace.package\]/,/^\[/{s/^version = "\(.*\)"/\1/p}' Cargo.toml | head -n1)"
+          if [ "$cargo_version" != "$version" ]; then
+            echo "::error::Cargo.toml says $cargo_version but app/pubspec.yaml says $version; bump both."
+            exit 1
+          fi
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            tagged=true
+          else
+            tagged=false
+          fi
+          build_it=false
+          publish_it=false
+          if [ "$EVENT" = "pull_request" ]; then
+            build_it=true
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            build_it=true
+            if [ "$PUBLISH_INPUT" = "true" ] && [ "$tagged" = "false" ]; then publish_it=true; fi
+            if [ "$PUBLISH_INPUT" = "true" ] && [ "$tagged" = "true" ]; then
+              echo "::error::$tag already exists, so there is nothing to publish. Raise the version first."
+              exit 1
+            fi
+          elif [ "$tagged" = "false" ]; then
+            build_it=true
+            publish_it=true
+          fi
+          if [ "$publish_it" = "true" ]; then
+            # The build number must keep rising: Play refuses a version code it has seen.
+            highest=0
+            while read -r t; do
+              prev="$(git show "$t:app/pubspec.yaml" 2>/dev/null | sed -n 's/^version:[[:space:]]*[^+]*+//p' | head -n1)"
+              if [[ "$prev" =~ ^[0-9]+$ ]] && [ "$prev" -gt "$highest" ]; then highest="$prev"; fi
+            done < <(git tag --list 'v*')
+            if [ "$build" -le "$highest" ]; then
+              echo "::error::Build number $build is not above $highest, the highest already released. Raise the number after the + in app/pubspec.yaml."
+              exit 1
+            fi
+            notes=packaging/android/whatsnew/whatsnew-en-US
+            [ -f "$notes" ] || { echo "::error::$notes is missing (Play release notes, 500 characters at most)."; exit 1; }
+            grep -q "$version" "$notes" || { echo "::error::$notes does not mention $version; write this release's notes first."; exit 1; }
+            [ "$(wc -m < "$notes")" -le 500 ] || { echo "::error::$notes is over 500 characters, the Play limit."; exit 1; }
+          fi
+          {
+            echo "sha=$RELEASE_SHA"
+            echo "version=$version"
+            echo "build=$build"
+            echo "build_it=$build_it"
+            echo "publish_it=$publish_it"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release plan"
+            echo "- version **$version** (build $build), commit \`$RELEASE_SHA\`"
+            echo "- tag $tag exists: $tagged"
+            echo "- build: $build_it, publish: $publish_it"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  desktop:
+    name: Windows and Linux packages
+    needs: plan
+    if: needs.plan.outputs.build_it == 'true'
+    uses: ./.github/workflows/desktop-builds.yml
+    with:
+      ref: ${{ needs.plan.outputs.sha }}
+
+  # Proves the Play service account works (token, API enabled, permission to edit this app) without
+  # publishing anything: it opens an edit and deletes it again. Runs in rehearsals too, so a missing
+  # permission shows up before a release is attempted.
+  play-check:
+    name: Google Play access check
+    needs: plan
+    if: needs.plan.outputs.build_it == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 5
+    steps:
+      - name: Open and delete a Play edit
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PACKAGE: dev.pokercredits.poker_credits
+        run: |
+          set -euo pipefail
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set in the store-release environment."; exit 1; }
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          email="$(jq -r .client_email <<<"$PLAY_SERVICE_ACCOUNT_JSON")"
+          jq -r .private_key <<<"$PLAY_SERVICE_ACCOUNT_JSON" > "$key"
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          now="$(date +%s)"
+          claim="$(jq -nc --arg iss "$email" --argjson iat "$now" '{iss:$iss,scope:"https://www.googleapis.com/auth/androidpublisher",aud:"https://oauth2.googleapis.com/token",iat:$iat,exp:($iat+3600)}')"
+          unsigned="$(printf '%s' '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '%s' "$claim" | b64url)"
+          signature="$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign "$key" | b64url)"
+          # call METHOD URL [data]: prints nothing but the response body; on an HTTP error prints Google's message only.
+          call() {
+            local method="$1" url="$2" body="${3:-}" out status
+            out="$(mktemp)"
+            if [ -n "$body" ]; then
+              status="$(curl -sS -o "$out" -w '%{http_code}' -X "$method" -H "Authorization: Bearer ${token:-}" -H 'Content-Type: application/json' -d "$body" "$url")"
+            else
+              status="$(curl -sS -o "$out" -w '%{http_code}' -X "$method" -H "Authorization: Bearer ${token:-}" "$url")"
+            fi
+            if [ "${status:0:1}" != "2" ]; then
+              echo "::error::$method $url answered HTTP $status: $(jq -r '.error.message // .error_description // .error // "no message"' "$out" 2>/dev/null)"
+              rm -f "$out"
+              return 1
+            fi
+            cat "$out"
+            rm -f "$out"
+          }
+          token=""
+          response="$(curl -sS -o /tmp/token.json -w '%{http_code}' https://oauth2.googleapis.com/token -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$unsigned.$signature")"
+          if [ "$response" != "200" ]; then
+            echo "::error::Google refused the service account key (HTTP $response): $(jq -r '.error_description // .error // "no message"' /tmp/token.json)"
+            exit 1
+          fi
+          token="$(jq -r .access_token /tmp/token.json)"
+          echo "::add-mask::$token"
+          rm -f /tmp/token.json
+          base="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE"
+          edit="$(call POST "$base/edits" '{}' | jq -r .id)"
+          [ -n "$edit" ] && [ "$edit" != null ] || { echo "::error::Play returned no edit id."; exit 1; }
+          call DELETE "$base/edits/$edit" >/dev/null
+          echo "Play accepts $email for $PACKAGE: an edit was opened and deleted, nothing was published."
+          echo "- Google Play access: OK ($email can edit $PACKAGE)" >> "$GITHUB_STEP_SUMMARY"
+
+  # The pull-request version of the Android job: no environment, no secret, debug key, no upload.
+  android-rehearsal:
+    name: Android build (rehearsal, no secrets)
+    needs: plan
+    if: needs.plan.outputs.build_it == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+      - name: Read the pinned Flutter version from .fvmrc
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build the bundle and the arm64 APK (debug key, never uploaded)
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release
+          flutter build apk --release --target-platform android-arm64 --split-per-abi
+
+  android:
+    name: Android (signed with the upload key)
+    needs: plan
+    if: needs.plan.outputs.build_it == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: store-release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      # The Gradle plugin needs Java 17; the runner's default may differ.
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The Flutter-Rust bridge compiles the engine and server for each Android ABI.
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+      - name: Read the pinned Flutter version from .fvmrc
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # The upload key never touches the repository: it is written next to the Gradle project for this
+      # run only, read by android/app/build.gradle.kts, and deleted at the end.
+      - name: Write the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::The secret for $name is not set in the store-release environment."; exit 1; }
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > app/android/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > app/android/key.properties
+      # REQUIRE_RELEASE_SIGNING makes Gradle fail instead of falling back to the public debug key.
+      - name: Build the Play bundle and the APKs
+        env:
+          REQUIRE_RELEASE_SIGNING: '1'
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter build appbundle --release
+          flutter build apk --release --target-platform android-arm64 --split-per-abi
+          flutter build apk --release
+      - name: Check the signatures, then name the files
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)"
+          out=app/build/app/outputs
+          for apk in "$out/flutter-apk/app-arm64-v8a-release.apk" "$out/flutter-apk/app-release.apk"; do
+            certs="$("$apksigner" verify --print-certs "$apk")"
+            echo "$certs" | grep 'certificate DN'
+            if echo "$certs" | grep -qi 'Android Debug'; then
+              echo "::error::$apk is signed with the public debug key."
+              exit 1
+            fi
+          done
+          mkdir -p dist
+          cp "$out/flutter-apk/app-arm64-v8a-release.apk" dist/poker-credits-android-arm64.apk
+          cp "$out/flutter-apk/app-release.apk" dist/poker-credits-android.apk
+          cp "$out/bundle/release/app-release.aab" "dist/poker-credits-$VERSION.aab"
+      - name: Remove the upload key
+        if: always()
+        run: rm -f app/android/upload-keystore.jks app/android/key.properties
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: poker-credits-android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish
+    needs: [plan, desktop, android, play-check]
+    if: needs.plan.outputs.publish_it == 'true'
+    runs-on: ubuntu-latest
+    environment: store-release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_SHA: ${{ needs.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: poker-credits-android
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: poker-credits-windows
+          path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: poker-credits-linux
+          path: dist
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          cd dist
+          rm -f SHA256SUMS
+          sha256sum poker-credits-android.apk poker-credits-android-arm64.apk poker-credits-linux-x64.tar.gz poker-credits-windows-x64-setup.exe poker-credits-windows-x64.zip > SHA256SUMS
+          cat SHA256SUMS
+      # The release is made as a draft first and published last, because publishing is what creates
+      # the tag that tells the next run this version is done.
+      - name: Draft the GitHub release
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          assets=(dist/poker-credits-android.apk dist/poker-credits-android-arm64.apk dist/poker-credits-linux-x64.tar.gz dist/poker-credits-windows-x64-setup.exe dist/poker-credits-windows-x64.zip dist/SHA256SUMS)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            {
+              cat packaging/android/whatsnew/whatsnew-en-US
+              echo
+              echo
+              echo "Android: Google Play has this version; the APK here is signed with the upload key, so it cannot update a Play install (uninstall first). Windows: Microsoft Store."
+            } > release-notes.md
+            gh release create "$tag" "${assets[@]}" --draft --target "$RELEASE_SHA" --title "Poker Credits $VERSION" --notes-file release-notes.md
+          fi
+      - name: Upload to Google Play (Production)
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.pokercredits.poker_credits
+          releaseFiles: dist/poker-credits-${{ needs.plan.outputs.version }}.aab
+          releaseName: ${{ needs.plan.outputs.version }}
+          track: production
+          status: completed
+          whatsNewDirectory: packaging/android/whatsnew
+      - name: Publish the GitHub release
+        run: gh release edit "v$VERSION" --draft=false --latest
+      - name: What is left to do by hand
+        run: |
+          {
+            echo "### Released $VERSION"
+            echo "- Google Play: uploaded to Production (full rollout). Check Play Console > Publishing overview for the review result and that Production > Countries/regions still excludes the blocked markets."
+            echo "- GitHub: https://github.com/${{ github.repository }}/releases/tag/v$VERSION"
+            echo "- **Microsoft Store: upload by hand.** Download the artifact \`poker-credits-msix\` of this run and add it under Partner Center > Product > Update > Packages (docs/MICROSOFT_STORE.md section 5). The package version is $VERSION.0."
+          } >> "$GITHUB_STEP_SUMMARY"
