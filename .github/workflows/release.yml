@@ -236,7 +236,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # v2 of this action makes cargo deny every warning (CARGO_BUILD_WARNINGS=deny). The Flutter build tool
+      # (cargokit) prints "Resolving dependencies..." while it links the Android library, and rustc counts
+      # that as a linker warning, so the Android build failed. Warnings stay visible but do not fail it.
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: warn
       - name: Read the pinned Flutter version from .fvmrc
         id: fvm
         run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
@@ -270,7 +275,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       # The Flutter-Rust bridge compiles the engine and server for each Android ABI.
+      # v2 of this action makes cargo deny every warning (CARGO_BUILD_WARNINGS=deny). The Flutter build tool
+      # (cargokit) prints "Resolving dependencies..." while it links the Android library, and rustc counts
+      # that as a linker warning, so the Android build failed. Warnings stay visible but do not fail it.
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: warn
       - name: Read the pinned Flutter version from .fvmrc
         id: fvm
         run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
