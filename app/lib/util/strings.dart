@@ -354,6 +354,8 @@ abstract final class Strings {
 
   // Player controller
   static const String yourTurn = 'Your turn';
+  static const String pausedTitle = 'Paused';
+  static const String pausedHint = 'Tap Resume to play on';
   static const String waitingFor = 'Waiting for';
   static const String waitingForHand = 'Waiting for the next hand';
   static const String yourStack = 'Your chips';
@@ -484,7 +486,7 @@ abstract final class Strings {
   static const String introTour = 'Take the app tour';
   static const String introTourCaption = 'How hosting, joining and playing work. About 2 minutes.';
   static const String introLearn = 'Learn poker';
-  static const String introLearnCaption = 'New to Texas Hold\'em? The basics in 10 short steps.';
+  static const String introLearnCaption = 'New to Texas Hold\'em? The basics in short, simple steps.';
   static const String introSkip = 'Skip, I know my way';
   static const String nameStepTitle = 'Your name';
   static const String nameStepHeadline = 'What should we call you?';
