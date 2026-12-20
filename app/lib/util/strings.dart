@@ -3,6 +3,7 @@
 abstract final class Strings {
   static const String appName = 'Poker Credits';
   static const String tagline = 'Chips and pots, with real or in-app cards';
+  static const String taglineFine = 'Play chips only. No real money. 18+.';
   static const String initErrorTitle = 'Startup failed';
   static const String initErrorHint = 'Copy this report when asking for help.';
   static const String initErrorHintRelease =
@@ -157,7 +158,7 @@ abstract final class Strings {
   static const String hostFailedRefused = 'The server refused these settings.';
   static const String hostFailedUnknown = 'Hosting failed.';
   static const String resumeHosting = 'Resume hosted game';
-  static const String nameInvalid = 'Use 1 to 20 letters, digits, spaces, - or _';
+  static const String nameInvalid = 'Type a name, 1 to 20 letters or digits';
   static const String numberInvalid = 'Enter a whole number';
 
   // Table
@@ -286,7 +287,7 @@ abstract final class Strings {
   static const String errNameTaken = 'That seat or name is taken. Change your name or try again';
   static const String errSeatOccupied = 'That seat is taken';
   static const String errAlreadySeated = 'You already have a seat';
-  static const String errNameInvalid = 'Use 1 to 20 letters, digits, spaces, - or _';
+  static const String errNameInvalid = 'Type a name, 1 to 20 letters or digits';
   static const String errRoomNotFound = 'No game with that code on this address';
   static const String errHandInProgress = 'A hand is being played. You join the next one';
   static const String errUpdateRequired = 'This room uses virtual cards. Update the app to join';
@@ -361,6 +362,9 @@ abstract final class Strings {
   static const String yourStack = 'Your chips';
   static const String yourBet = 'Your bet';
   static const String fold = 'Fold';
+
+  /// The fold button after its first tap when checking was free: tap it again to fold.
+  static const String foldConfirm = 'Fold?';
   static const String check = 'Check';
   static const String call = 'Call';
   static const String raise = 'Raise';
@@ -438,7 +442,7 @@ abstract final class Strings {
   static const String supportTitle = 'Support';
   static const String supportHeadline = 'Free, open source, made by one person';
   static const String supportBody =
-      'Poker Credits is built and maintained by Dimath Jayasinghe. It has no ads, no accounts and no tracking, and it never sends anything outside your own Wi-Fi. If it made your game night better, these three taps help more than you think.';
+      'Poker Credits is built and maintained by Dimath Jayasinghe. It has no ads, no accounts and no tracking, and your games never leave your own Wi-Fi. If it made your game night better, these three taps help more than you think.';
   static const String supportBodyShort = 'No ads, no accounts, no tracking. If it made your game night better, these taps help.';
   static const String supportBodyTiny = 'No ads, no accounts, no tracking.';
   static const String supportShowCode = 'Show QR code';

@@ -119,6 +119,20 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('a player who skipped the name step can still start: the field says Player and Start works', (tester) async {
+    _phone(tester);
+    final harness = TestHarness();
+    await _openSetup(tester, harness);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, AppSettings.fallbackName);
+    await tester.ensureVisible(find.text('START GAME'));
+    await tester.tap(find.text('START GAME'));
+    await tester.pump();
+    await tester.pump();
+    expect(harness.host.soloStarted, 1);
+    expect(find.textContaining('TYPE A NAME'), findsNothing);
+    await _close(tester);
+  });
+
   testWidgets('a bad name is refused before anything starts', (tester) async {
     _phone(tester);
     final harness = TestHarness();
@@ -127,7 +141,7 @@ void main() {
     await tester.ensureVisible(find.text('START GAME'));
     await tester.tap(find.text('START GAME'));
     await tester.pump();
-    expect(find.textContaining('USE 1 TO 20 LETTERS'), findsOneWidget);
+    expect(find.textContaining('TYPE A NAME, 1 TO 20 LETTERS'), findsOneWidget);
     expect(harness.host.soloStarted, 0);
     await _close(tester);
   });

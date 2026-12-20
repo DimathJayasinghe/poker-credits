@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_credits/widget/player/action_buttons.dart';
 import 'package:poker_credits/model/sound_cues.dart';
 import 'package:poker_credits/widget/brutal/app_shell.dart';
 import 'package:poker_credits/widget/brutal/brutal_keypad.dart';
@@ -131,7 +132,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(JoinPage), findsOneWidget);
-    expect(find.textContaining('USE 1 TO 20 LETTERS'), findsWidgets);
+    expect(find.textContaining('TYPE A NAME, 1 TO 20 LETTERS'), findsWidgets);
 
     await tester.enterText(find.byType(TextField).at(1), 'Alice B');
     await tester.ensureVisible(find.text('JOIN'));
@@ -268,7 +269,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('check is offered only when the server allows it, and fold sends FOLD', (tester) async {
+  testWidgets('check is offered only when the server allows it', (tester) async {
     final harness = await _joined(tester);
     const legal = LegalActions(canFold: true, canCheck: true, canCall: false, callAmount: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0);
     harness.network.last
@@ -278,6 +279,55 @@ void main() {
     await tester.pump();
     expect(find.text('CHECK'), findsOneWidget);
     expect(find.textContaining('CALL'), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('fold when checking is free needs a second tap, and the first tap sends nothing', (tester) async {
+    final harness = await _joined(tester);
+    const legal = LegalActions(canFold: true, canCheck: true, canCall: false, callAmount: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0);
+    harness.network.last
+      ..serverSends(StateUpdate(stateVersion: 2, view: _betting()))
+      ..serverSends(_prompt(legal: legal));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('FOLD'));
+    await tester.pump();
+    expect(harness.network.last.sent.whereType<GameAction>(), isEmpty, reason: 'one tap only arms the button');
+    expect(find.text('FOLD?'), findsOneWidget);
+    await tester.tap(find.text('FOLD?'));
+    await tester.pump();
+    expect(harness.network.last.sent.whereType<GameAction>().single.action, isA<FoldAction>());
+    await _close(tester);
+  });
+
+  testWidgets('an armed fold disarms after a few seconds, so a late tap only arms it again', (tester) async {
+    final harness = await _joined(tester);
+    const legal = LegalActions(canFold: true, canCheck: true, canCall: false, callAmount: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0);
+    harness.network.last
+      ..serverSends(StateUpdate(stateVersion: 2, view: _betting()))
+      ..serverSends(_prompt(legal: legal));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('FOLD'));
+    await tester.pump();
+    expect(find.text('FOLD?'), findsOneWidget);
+    await tester.pump(ActionButtons.foldArmedFor + const Duration(milliseconds: 100));
+    expect(find.text('FOLD?'), findsNothing);
+    expect(find.text('FOLD'), findsOneWidget);
+    await tester.tap(find.text('FOLD'));
+    await tester.pump();
+    expect(harness.network.last.sent.whereType<GameAction>(), isEmpty);
+    await _close(tester);
+  });
+
+  testWidgets('facing a bet, one tap on fold sends FOLD', (tester) async {
+    final harness = await _joined(tester);
+    const legal = LegalActions(canFold: true, canCheck: false, canCall: true, callAmount: 20, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0);
+    harness.network.last
+      ..serverSends(StateUpdate(stateVersion: 2, view: _betting()))
+      ..serverSends(_prompt(legal: legal));
+    await tester.pump();
+    await tester.pump();
     await tester.tap(find.text('FOLD'));
     await tester.pump();
     expect(harness.network.last.sent.whereType<GameAction>().single.action, isA<FoldAction>());
