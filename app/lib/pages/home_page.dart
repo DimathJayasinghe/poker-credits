@@ -149,6 +149,12 @@ class _HomePageState extends State<HomePage> with Refena {
           if (tagline) ...<Widget>[
             const SizedBox(height: BrutalMetrics.gapM),
             Text(Strings.tagline, style: TextStyle(fontSize: 14, height: 1.4, color: c.muted)),
+            // What the app is and is not, in front of everyone who opens it (not only in the Terms).
+            const SizedBox(height: BrutalMetrics.gapXs),
+            Text(
+              Strings.taglineFine,
+              style: TextStyle(fontSize: BrutalType.caption, height: 1.4, color: c.muted),
+            ),
           ],
         ],
       ),

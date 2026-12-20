@@ -20,14 +20,17 @@ import 'package:refena_flutter/refena_flutter.dart';
 final hostServerProvider = Provider<HostServer>((ref) => createHostServer());
 final tokenStoreProvider = Provider<TokenStore>((ref) => createTokenStore());
 final wakeLockProvider = Provider<WakeLock>((ref) => createWakeLock());
-final hapticsProvider = Provider<Haptics>((ref) => Haptics(enabled: () => ref.read(settingsProvider).vibration));
+
+/// Unknown (tests, the first frame) counts as in front.
+bool _appInFront() => const <AppLifecycleState?>{null, AppLifecycleState.resumed}.contains(WidgetsBinding.instance.lifecycleState);
+
+final hapticsProvider = Provider<Haptics>((ref) => Haptics(enabled: () => ref.read(settingsProvider).vibration, foreground: _appInFront));
 final soundPlayerProvider = Provider<SoundPlayer>((ref) => createSoundPlayer());
 final soundProvider = Provider<Sound>(
   (ref) => Sound(
     player: ref.read(soundPlayerProvider),
     enabled: () => ref.read(settingsProvider).sound,
-    // Unknown (tests, the first frame) counts as in front.
-    foreground: () => const <AppLifecycleState?>{null, AppLifecycleState.resumed}.contains(WidgetsBinding.instance.lifecycleState),
+    foreground: _appInFront,
   ),
 );
 final hostKeepAliveProvider = Provider<HostKeepAlive>((ref) => createHostKeepAlive());

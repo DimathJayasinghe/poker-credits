@@ -32,7 +32,7 @@ const List<TermsSection> termsSections = <TermsSection>[
   ),
   TermsSection(
     'Your data stays with you',
-    'There are no accounts, no ads and no analytics. Your name, settings and saved game stay on your device. What you type in a game goes only to the phone that hosts it, on your network.',
+    'There are no accounts and no ads, and the app has no analytics of its own. Your name, settings and saved game stay on your device. What you type in a game goes only to the phone that hosts it, on your network. One exception: on Android the QR scanner is Google ML Kit, which, according to Google, sends Google technical diagnostics. The privacy policy has the details.',
   ),
   TermsSection(
     'No warranty',

@@ -85,7 +85,8 @@ class SeatPlate extends StatelessWidget {
       decorationThickness: 3,
     );
     final positions = <Widget>[
-      if (isWinner) const BrutalTag(Strings.winsTag, kind: BrutalTagKind.signal, compact: true),
+      // Ink, not the red of the clock and of danger: the winner reads at a glance and never as an alarm.
+      if (isWinner) const BrutalTag(Strings.winsTag, kind: BrutalTagKind.info, compact: true),
       if (isDealer) const BrutalTag(Strings.dealer, compact: true),
       if (isSmallBlind) const BrutalTag(Strings.smallBlindTag, kind: BrutalTagKind.info, compact: true),
       if (isBigBlind) const BrutalTag(Strings.bigBlindTag, kind: BrutalTagKind.info, compact: true),
@@ -235,7 +236,7 @@ class SeatPlate extends StatelessWidget {
       decorationThickness: 3,
     );
     final tags = <Widget>[
-      if (isWinner) const BrutalTag(Strings.winsTag, kind: BrutalTagKind.signal),
+      if (isWinner) const BrutalTag(Strings.winsTag, kind: BrutalTagKind.info),
       if (isDealer) const BrutalTag(Strings.dealer),
       if (isSmallBlind) const BrutalTag(Strings.smallBlindTag, kind: BrutalTagKind.info),
       if (isBigBlind) const BrutalTag(Strings.bigBlindTag, kind: BrutalTagKind.info),

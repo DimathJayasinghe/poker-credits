@@ -272,8 +272,10 @@ class SessionNotifier extends Notifier<SessionState> {
     final cues = _sounds.onMessage(body, me: state.playerId, isHost: state.isHost);
     if (cues.isEmpty) return;
     final sound = ref.read(soundProvider);
+    final haptics = ref.read(hapticsProvider);
     for (final cue in cues) {
       unawaited(sound.play(cue));
+      unawaited(haptics.forCue(cue));
     }
   }
 

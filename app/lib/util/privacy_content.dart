@@ -8,12 +8,12 @@ library;
 import 'package:poker_credits/util/terms_content.dart';
 
 /// The day the policy last changed, as shown to players.
-const String privacyUpdated = '8 November 2026';
+const String privacyUpdated = '20 December 2026';
 
 const List<TermsSection> privacySections = <TermsSection>[
   TermsSection(
     'The short version',
-    'Poker Credits does not collect your data. There are no accounts, no ads, no analytics and no tracking, and the developer runs no server that the app talks to. What the app keeps stays on your device. What you share in a game goes only to the people at your table.',
+    'Poker Credits does not collect your data for itself. There are no accounts, no ads and no analytics of its own, and the developer runs no server that the app talks to. What the app keeps stays on your device. What you share in a game goes only to the people at your table. One exception, on Android only: the QR code scanner is Google ML Kit, which, according to Google, sends Google technical diagnostics (see Camera).',
   ),
   TermsSection(
     'What stays on your device',
@@ -29,11 +29,11 @@ const List<TermsSection> privacySections = <TermsSection>[
   ),
   TermsSection(
     'Camera',
-    'On Android, iPhone and Mac the app can use the camera to scan a join QR code. The picture is read on the device only to find the code. It is not saved, not sent and not shared. The Windows and Linux apps do not use the camera.',
+    'On Android, iPhone and Mac the app can use the camera to scan a join QR code. The picture is read on the device only to find the code. The app does not save it, send it or share it. On Android the scanner is Google ML Kit, built into the app. Google says in its ML Kit data disclosure that ML Kit collects technical data about its own use, for diagnostics and usage analytics: device information such as the model and Android version, the name and version of the app, performance measurements such as latency, and an identifier for the installation that is not meant to identify you or your device. Google does not list the camera picture or the text of the code among it, the developer does not receive any of it, and the app has no setting to switch it off. Using the scanner is optional: joining by room code or address needs no camera. The Windows and Linux apps do not use the camera.',
   ),
   TermsSection(
     'Who else gets your data',
-    'Nobody. The app has no advertising, analytics or crash-reporting service, and it shares nothing with third parties. When you tap a link to the project page, your browser takes over and that website\'s own policy applies.',
+    'On Android, Google receives the ML Kit diagnostics described under Camera. Nobody else. The app has no advertising, analytics or crash-reporting service of its own, and it sends nothing to the developer and shares nothing with other third parties. When you tap a link to the project page, your browser takes over and that website\'s own policy applies.',
   ),
   TermsSection(
     'Security',
@@ -41,11 +41,11 @@ const List<TermsSection> privacySections = <TermsSection>[
   ),
   TermsSection(
     'Your choices',
-    'You decide what the app keeps. Change or clear your default name, and switch sound, vibration and the other options off, in Settings. Use Forget saved game in Settings to remove the saved game from this device. Uninstall the app to remove what it stored; on a computer installed without the Microsoft Store, delete the app\'s data folder as well. Because the developer holds no copy of your data, there is nothing to ask for or delete on a server.',
+    'You decide what the app keeps. Change or clear your default name, and switch sound, vibration and the other options off, in Settings. Use Forget saved game in Settings to remove the saved game from this device. Uninstall the app to remove what it stored; on a computer installed without the Microsoft Store, delete the app\'s data folder as well. Because the developer holds no copy of your data, there is nothing to ask for or delete on a server. The ML Kit diagnostics belong to Google and the app has no setting for them; to avoid them, join by room code or address instead of scanning.',
   ),
   TermsSection(
     'Children',
-    'Poker Credits plays poker and is for adults, 18 or older (see Terms and safety). It is not meant for children and it knowingly collects nothing from them: it asks for no personal details beyond the name you type, and it collects nothing from anyone. Chips have no cash value and the app never moves money.',
+    'Poker Credits plays poker and is for adults, 18 or older (see Terms and safety). It is not meant for children and it knowingly collects nothing from them: it asks for no personal details beyond the name you type, and the app itself collects nothing from anyone. Chips have no cash value and the app never moves money.',
   ),
   TermsSection(
     'Changes and contact',

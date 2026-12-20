@@ -403,10 +403,10 @@ class StepArtView extends StatelessWidget {
   Widget _winsTag(BrutalColors c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     decoration: BoxDecoration(
-      color: c.accent,
+      color: c.ink,
       border: Border.all(color: c.line, width: BrutalMetrics.border),
     ),
-    child: Text('WINS', style: _display(c, 20, color: c.onAccent)),
+    child: Text('WINS', style: _display(c, 20, color: c.paper)),
   );
 
   /// The two ways to win a pot, side by side.

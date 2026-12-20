@@ -354,6 +354,12 @@ class FakeHaptics extends Haptics {
   int turns = 0;
   int taps = 0;
 
+  /// Every cue the app asked a pulse for, in order.
+  final List<SoundCue> cues = <SoundCue>[];
+
+  @override
+  Future<void> forCue(SoundCue cue) async => cues.add(cue);
+
   @override
   Future<void> yourTurn() async => turns++;
 

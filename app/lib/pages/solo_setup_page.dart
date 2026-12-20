@@ -40,7 +40,7 @@ class SoloSetupPage extends StatefulWidget {
 }
 
 class _SoloSetupPageState extends State<SoloSetupPage> with Refena {
-  late final _name = TextEditingController(text: ref.read(settingsProvider).defaultName);
+  late final _name = TextEditingController(text: ref.read(settingsProvider).nameForSolo);
   late int _bots = ref.read(settingsProvider).soloBots;
   late BotSkill _skill = ref.read(settingsProvider).soloSkill;
   late SoloLength _length = ref.read(settingsProvider).soloLength;

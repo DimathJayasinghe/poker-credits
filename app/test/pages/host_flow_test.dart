@@ -123,7 +123,7 @@ void main() {
     await tester.tap(find.text('START HOSTING'));
     await tester.pump();
 
-    expect(find.text('USE 1 TO 20 LETTERS, DIGITS, SPACES, - OR _'), findsOneWidget);
+    expect(find.text('TYPE A NAME, 1 TO 20 LETTERS OR DIGITS'), findsOneWidget);
     expect(harness.host.started, 0);
   });
 

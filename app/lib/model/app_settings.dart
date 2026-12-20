@@ -104,6 +104,15 @@ class AppSettings {
   /// Prefills the name field when joining. Empty = none.
   final String defaultName;
 
+  /// What a game against bots calls you when no default name was ever saved (the first-run name step
+  /// was skipped, or this install predates it): nobody else sees it, and an empty field would block
+  /// Start with an error the player did not expect. Hosting and joining still ask, because other
+  /// people read that name.
+  static const String fallbackName = 'Player';
+
+  /// [defaultName], or [fallbackName] when there is none.
+  String get nameForSolo => defaultName.isEmpty ? fallbackName : defaultName;
+
   /// The version of the terms notice accepted on this device; 0 = never.
   final int acceptedTerms;
 
