@@ -54,12 +54,34 @@ An Android emulator pass (2026-11-08, `docs/SECURITY_AND_EDGE_CASES.md` section 
   The build must fail if `key.properties` is missing. A warning that says the debug key is used means the build is **not** for the store.
 - [ ] Enrol in **Play App Signing**; upload the AAB signed with the upload key.
 - [ ] Target API level: this Flutter (`.fvmrc` 3.41.9) targets what `flutter.targetSdkVersion` says; compare it with the minimum Play requires on the day you submit, and upgrade Flutter first if it is lower.
-- [ ] **Data safety form.** The app has no accounts, no analytics, no crash reporting and no server of ours. Game data goes only between the players' own devices on their local network and, for a solo game, stays on the phone; names and tokens stay on the device. Camera: scans the join QR code only, nothing is stored or sent. Answer the form from that, and re-check it against Play's wording when you fill it in.
-- [ ] **Privacy policy URL** (Play requires one even for an app that collects nothing). Host a short page; say what the Data safety form says.
+- [ ] **Data safety form.** The app has no accounts, no analytics of its own, no crash reporting and no server of ours. Game data goes only between the players' own devices on their local network and, for a solo game, stays on the phone; names and tokens stay on the device. Camera: scans the join QR code only; the picture is neither stored nor sent. **But the Android scanner is Google ML Kit (bundled, `mobile_scanner`), whose own disclosure lists diagnostics and usage analytics data sent to Google** (device information, app name and version, performance metrics, a per-installation identifier; <https://developers.google.com/ml-kit/android-data-disclosure>). The form published on Play (read 2026-12-19) already declares Device or other IDs and Diagnostics for Analytics, Name (optional) for App functionality, no data shared with third parties, encrypted in transit. Keep the form, `PRIVACY.md`, the Terms and the listings telling the same story, and re-check the form whenever the scanner or its plugin changes (`docs/PRODUCT_AUDIT.md` K-02).
+- [ ] **Privacy policy URL** (Play requires one even for an app that collects almost nothing). Host a short page; say what the Data safety form says.
 - [ ] **Foreground service declaration** (`specialUse`): use the subtype text from the manifest, "Hosts a local poker game for other devices on the same network", and attach the short demo video Play asks for (`docs/DEPLOY.md`).
 - [ ] Content rating questionnaire. The app is a poker game with play chips, no real money, no purchases. Answer the gambling questions honestly (simulated gambling); check the category and age rating you get.
 - [ ] Permissions screen in the Console matches the manifest: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `CAMERA`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`.
 - [ ] Release notes mention: the LAN connection is now encrypted; scanning the host's QR code is the safest way to join; hosts and guests must both be on the new version.
+
+## 3b. Automatic release (`.github/workflows/release.yml`)
+
+Owner decision 2026-12-19: a new version on `main` goes to Google Play Production and to a GitHub release by itself; the Microsoft Store stays a manual upload (ADR-022, ADR-023). The workflow has not run yet: do the dry run below before trusting it.
+
+**One-time setup (owner; the workflow never creates a key or a credential).**
+- [ ] GitHub > Settings > Environments > New environment `store-release` (state on 2026-12-20: it does not exist; repository secrets are only the three `MSSTORE_*`). Optionally add yourself as required reviewer to get a click before each release; without one it publishes by itself.
+- [ ] Add these secrets **to that environment**: `ANDROID_UPLOAD_KEYSTORE_BASE64` (`base64 -w0 upload-keystore.jks`), `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`. It must be the same upload key Play already knows (the one in your local `app/android/key.properties`).
+- [ ] Play Console > Setup > API access: link a Google Cloud project, create a service account, give it permission to release to production for this app, create a JSON key, store its content as the environment secret `PLAY_SERVICE_ACCOUNT_JSON`.
+- [ ] Recommended: protect `main` (it is unprotected today) so only reviewed, CI-green code can start a release.
+
+**Dry run, once.** Actions > Release > Run workflow with "publish" off. It builds the signed bundle and APKs and the desktop packages and publishes nothing. Fix whatever fails.
+
+**Each release.**
+1. Raise the version in `app/pubspec.yaml` (the number after `+` must be above the last release's) and in `Cargo.toml` (`[workspace.package]`), and write `packaging/android/whatsnew/whatsnew-en-US` for it (it must mention the version; 500 characters at most).
+2. Merge to `main`. CI runs; if it is green, Release runs: plan, Android and desktop builds, GitHub draft, Play upload to Production (full rollout), then the GitHub release is published and the tag `vX.Y.Z` appears.
+3. Upload `poker-credits-msix` of that run to Partner Center by hand (`docs/MICROSOFT_STORE.md` section 5).
+4. Check Play Console > Publishing overview, and that Production > Countries/regions still excludes the markets in section 3. Uploads never change the country list.
+
+**If it fails.** Before the Play step: fix and re-run (nothing was tagged). After the Play upload but before the release was published: the Play version is live; publish the draft release by hand and do not re-run (Play refuses a version code it has seen).
+
+**Consequences to know.** From the first automated release the APKs on GitHub are signed with the upload key, not the debug key, so an install from an older GitHub APK must be uninstalled once before updating (say so in that release's notes and in the README Download section). A Play install and a GitHub APK still cannot update each other.
 
 ## 4. iOS (App Store). iOS has never been built from this repository
 

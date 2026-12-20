@@ -71,7 +71,7 @@ They are players, not scripts: each has a style (tight, loose, aggressive, a cal
 
 ## Under the hood
 
-- **App:** Flutter for Android, iOS, Windows, macOS and Linux. It holds no poker rules.
+- **App:** Flutter. Built and shipped for Android, Windows and Linux; the code also targets iOS and macOS, but those are not built or released. It holds no poker rules.
 - **Engine:** `crates/poker_engine`, a pure and deterministic Rust library. All rules live here.
 - **Bots:** `crates/poker_bots`, pure Rust strategy for the computer players (a per-seat view in, an action and a thinking time out), with a self-play trainer in `examples/train.rs`.
 - **Server:** `crates/poker_server_core`, a tokio and axum WebSocket server with one task per room, a crash journal and rate limits. It runs inside the app (host mode) or as a standalone binary in `server/` (cloud mode).
@@ -111,7 +111,7 @@ Machine setup and helper scripts: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md). To r
 
 ## Privacy
 
-Poker Credits has no accounts, no ads, no analytics and no tracking, and the developer runs no server the app talks to. Your name and settings stay on your device. Read the full [privacy policy](PRIVACY.md), which is also in the app under **Settings, Privacy policy**.
+Poker Credits has no accounts, no ads and no tracking, no analytics of its own, and the developer runs no server the app talks to. Your name and settings stay on your device. One exception on Android: the QR code scanner is Google ML Kit, which, according to Google, sends Google technical diagnostics (device model, app version, performance measurements, an installation identifier); the privacy policy has the details, and joining by room code or address needs no camera. Read the full [privacy policy](PRIVACY.md), which is also in the app under **Settings, Privacy policy**.
 
 ## Security note
 

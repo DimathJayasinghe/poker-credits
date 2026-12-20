@@ -344,3 +344,13 @@ Full detail in `docs/RESILIENCE_AND_CRASH_HANDLING.md`. Summary of what is copie
 **Decision.** Submit by hand. CI keeps building the package (`poker-credits-msix` on every version tag and on a pull request that touches packaging) and the owner uploads it under Product > Update > Packages (`docs/MICROSOFT_STORE.md` section 5). The workflow that was drafted for this was removed rather than kept untested and unusable. If automation is wanted later, submit on a **stable version tag** rather than on every push to `main` (certification takes time, the Store keeps one submission in flight and a bad build would go live), keep the first runs as a draft (`--noCommit`) and check that the tagged commit is on `main` and the package version equals the tag.
 
 **Consequences.** One manual upload per release, about a minute. Nothing else in the Store setup depends on this.
+
+## ADR-023: Release from CI: Google Play automatic, Microsoft by hand
+
+**Date:** 2026-12-20. **Status:** accepted (owner, 2026-12-19), workflow written, not yet run.
+
+**Context.** Releases were built on the owner's machine. ADR-022 showed the Microsoft Store cannot be submitted from CI on this account (no Microsoft Entra application can be linked). Google Play can be, through a service account.
+
+**Decision.** `.github/workflows/release.yml` starts after a green CI run on `main` and releases only a version that has no tag yet. It builds the Play bundle and the GitHub APKs signed with the upload key (secrets live in the `store-release` environment, never in the repository), builds the desktop packages, uploads the bundle to Google Play Production at full rollout, and publishes the GitHub release last, which creates the tag. The MSIX is built and left as an artifact for a manual upload. The version, the build number and the Play release notes are checked before anything is built for publishing.
+
+**Consequences.** A merge that raises the version publishes to the public with no further click unless a required reviewer is set on the environment (the checklist recommends protecting `main`). GitHub APKs change signer from the debug key to the upload key once, so older sideloaded installs must be uninstalled. The Microsoft upload stays a minute of manual work per release.
