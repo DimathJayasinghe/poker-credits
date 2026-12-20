@@ -6,3 +6,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # The Rust crates too: a RustSec advisory or a yanked version fails the cargo deny job on every
+  # pull request, so it is better found by a weekly pull request than by a red build.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      rust-minor-and-patch:
+        update-types: [minor, patch]
