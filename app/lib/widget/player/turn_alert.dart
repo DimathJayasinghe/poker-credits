@@ -50,11 +50,20 @@ class TurnBlock extends StatelessWidget {
       liveRegion: true,
       label: '$title${detail == null ? '' : ', $detail'}',
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          border: Border.all(color: c.line, width: myTurn ? BrutalMetrics.borderHeavy : BrutalMetrics.border),
+      // The block eases between "waiting" and "your turn" instead of snapping: a short, hard-edged
+      // fade of the fill and the rule. Only the paint animates (a plain DecoratedBox, so the border
+      // never insets the child and nothing moves); the first frame is drawn as it is, and reduced
+      // motion makes it instant.
+      child: TweenAnimationBuilder<Decoration>(
+        tween: DecorationTween(
+          end: BoxDecoration(
+            color: fill,
+            border: Border.all(color: c.line, width: myTurn ? BrutalMetrics.borderHeavy : BrutalMetrics.border),
+          ),
         ),
+        duration: BrutalTheme.duration(context, BrutalMetrics.base),
+        curve: Curves.easeOut,
+        builder: (context, decoration, child) => DecoratedBox(decoration: decoration, child: child),
         child: trailing != null
             ? _line(text)
             : Padding(
