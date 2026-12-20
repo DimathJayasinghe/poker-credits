@@ -43,14 +43,19 @@ jobs:
             target: linux
             output: app/build/linux/x64/release/bundle
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
       - name: Linux build packages
         if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libasound2-dev lld
       # The Flutter-Rust bridge compiles the engine and server with the pinned toolchain.
+      # v2 of this action makes cargo deny every warning (CARGO_BUILD_WARNINGS=deny). The Flutter build tool
+      # (cargokit) prints "Resolving dependencies..." while it links the Android library, and rustc counts
+      # that as a linker warning, so the Android build failed. Warnings stay visible but do not fail it.
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          build-warnings: warn
       # The hosted Windows image has no unzip on the PATH of Git Bash any more, and the Flutter setup
       # script needs it to unpack the SDK (run 50579479423: "unzip: command not found", exit 127).
       - name: unzip for the Flutter setup script (Windows)
@@ -98,7 +103,7 @@ jobs:
           cp packaging/linux/install.sh packaging/linux/dev.pokercredits.poker_credits.desktop '${{ matrix.output }}/'
           chmod +x '${{ matrix.output }}/install.sh'
           tar -czf poker-credits-linux-x64.tar.gz -C "$(dirname '${{ matrix.output }}')" bundle
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: poker-credits-${{ matrix.target }}
           path: |
@@ -133,7 +138,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
           if ($info.placeholder) { Write-Warning "No Partner Center identity is set, so this package is a placeholder and must not be uploaded to the Store." }
           Get-Item $name | Format-List Name, Length
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.target == 'windows'
         with:
           name: poker-credits-msix
