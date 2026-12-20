@@ -154,6 +154,11 @@ jobs:
     uses: ./.github/workflows/desktop-builds.yml
     with:
       ref: ${{ needs.plan.outputs.sha }}
+    # A called workflow does not see the repository secrets unless they are passed on. Without this the
+    # three MSSTORE_* identity values were empty and the Store package was the PLACEHOLDER one (1.6.1).
+    # Only the repository's own secrets are passed; the upload key and the Play credentials live in the
+    # store-release environment, which this job does not use.
+    secrets: inherit
 
   # Proves the Play service account works (token, API enabled, permission to edit this app) without
   # publishing anything: it opens an edit and deletes it again. Runs in rehearsals too, so a missing

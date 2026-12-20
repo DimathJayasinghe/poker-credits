@@ -76,7 +76,7 @@ Owner decision 2026-12-19: a new version on `main` goes to Google Play Productio
 **Each release.**
 1. Raise the version in `app/pubspec.yaml` (the number after `+` must be above the last release's) and in `Cargo.toml` (`[workspace.package]`), and write `packaging/android/whatsnew/whatsnew-en-US` for it (it must mention the version; 500 characters at most).
 2. Merge to `main`. CI runs; if it is green, Release runs: plan, Android and desktop builds, GitHub draft, Play upload to Production (full rollout), then the GitHub release is published and the tag `vX.Y.Z` appears.
-3. Upload `poker-credits-msix` of that run to Partner Center by hand (`docs/MICROSOFT_STORE.md` section 5).
+3. Upload `poker-credits-msix` of that run to Partner Center by hand (`docs/MICROSOFT_STORE.md` section 5). Check the file name inside the artifact: `poker-credits-windows-x64.msix` is the real package; a name with `PLACEHOLDER` means the Store identity values were not passed on (release 1.6.1 had that; fixed afterwards). If it is a placeholder, run Actions > Desktop builds on `main` and use its `poker-credits-msix`.
 4. Check Play Console > Publishing overview, and that Production > Countries/regions still excludes the markets in section 3. Uploads never change the country list.
 
 **If it fails.** Before the Play step: fix and re-run (nothing was tagged). After the Play upload but before the release was published: the Play version is live; publish the draft release by hand and do not re-run (Play refuses a version code it has seen).
